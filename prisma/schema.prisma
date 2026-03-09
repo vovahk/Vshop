@@ -1,0 +1,297 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---- ENUMS ----
+
+enum Role {
+  CUSTOMER
+  SUPERADMIN
+  INVENTORY_MANAGER
+  SALES_MANAGER
+  CUSTOMER_SUPPORT
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELED
+  REFUNDED
+}
+
+enum UserEventType {
+  VIEW
+  ADD_TO_CART
+  CHECKOUT
+}
+
+// ---- ALL MODELS ----
+
+// Customers & Staff
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String?
+  role         Role     @default(CUSTOMER)
+  firstName    String?
+  lastName     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  orders    Order[]
+  auditLogs AdminAuditLog[]
+}
+
+// Categories
+model Category {
+  id        String     @id @default(uuid())
+  slug      String     @unique
+  parentId  String?
+  parent    Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children  Category[] @relation("CategoryHierarchy")
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  translations CategoryTranslation[]
+  products     Product[]
+}
+
+model CategoryTranslation {
+  id              String   @id @default(uuid())
+  categoryId      String
+  category        Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  locale          String // e.g., "en", "ru", "hy"
+  name            String
+  metaTitle       String?
+  metaDescription String?
+
+  @@unique([categoryId, locale])
+}
+
+// Brands
+model Brand {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+}
+
+// Products
+model Product {
+  id         String        @id @default(uuid())
+  slug       String        @unique
+  brandId    String?
+  brand      Brand?        @relation(fields: [brandId], references: [id])
+  categoryId String
+  category   Category      @relation(fields: [categoryId], references: [id])
+  status     ProductStatus @default(DRAFT)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  translations ProductTranslation[]
+  images       ProductImage[]
+  variants     ProductVariant[]
+}
+
+model ProductTranslation {
+  id              String  @id @default(uuid())
+  productId       String
+  product         Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  locale          String
+  name            String
+  description     String?
+  metaTitle       String?
+  metaDescription String?
+
+  @@unique([productId, locale])
+}
+
+model ProductImage {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+}
+
+// Attributes (EAV)
+model Attribute {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  translations AttributeTranslation[]
+  values       AttributeValue[]
+}
+
+model AttributeTranslation {
+  id          String    @id @default(uuid())
+  attributeId String
+  attribute   Attribute @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+  locale      String
+  name        String // e.g., "Size", "Color"
+
+  @@unique([attributeId, locale])
+}
+
+model AttributeValue {
+  id          String    @id @default(uuid())
+  attributeId String
+  attribute   Attribute @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  translations AttributeValueTranslation[]
+  variants     VariantAttributeValue[]
+}
+
+model AttributeValueTranslation {
+  id               String         @id @default(uuid())
+  attributeValueId String
+  attributeValue   AttributeValue @relation(fields: [attributeValueId], references: [id], onDelete: Cascade)
+  locale           String
+  value            String // e.g., "42", "Black"
+
+  @@unique([attributeValueId, locale])
+}
+
+// Product Variants (SKU level)
+model ProductVariant {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku       String   @unique
+  price     Decimal  @db.Decimal(10, 2)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attributeValues VariantAttributeValue[]
+  warehouseStocks WarehouseStock[]
+  inventoryLogs   InventoryLog[]
+  orderItems      OrderItem[]
+}
+
+model VariantAttributeValue {
+  variantId        String
+  attributeValueId String
+
+  variant        ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  attributeValue AttributeValue @relation(fields: [attributeValueId], references: [id], onDelete: Cascade)
+
+  @@id([variantId, attributeValueId])
+}
+
+// Warehouse & Inventory
+model Warehouse {
+  id        String   @id @default(uuid())
+  name      String
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  stocks WarehouseStock[]
+}
+
+model WarehouseStock {
+  id          String         @id @default(uuid())
+  warehouseId String
+  warehouse   Warehouse      @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  variantId   String
+  variant     ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  quantity    Int            @default(0)
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([warehouseId, variantId])
+}
+
+model InventoryLog {
+  id           String         @id @default(uuid())
+  variantId    String
+  variant      ProductVariant @relation(fields: [variantId], references: [id])
+  warehouseId  String?
+  changeAmount Int // Positive for incoming, negative for outgoing
+  reason       String
+  createdAt    DateTime       @default(now())
+}
+
+// Orders & Payments
+model Order {
+  id            String      @id @default(uuid())
+  userId        String?
+  user          User?       @relation(fields: [userId], references: [id])
+  status        OrderStatus @default(PENDING)
+  totalAmount   Decimal     @db.Decimal(10, 2)
+  paymentIntent String? // ID from Idram, Ameriabank, Telcell
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  items   OrderItem[]
+  refunds OrderRefund[]
+}
+
+model OrderItem {
+  id        String         @id @default(uuid())
+  orderId   String
+  order     Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variantId String
+  variant   ProductVariant @relation(fields: [variantId], references: [id])
+  quantity  Int
+  price     Decimal        @db.Decimal(10, 2) // Snapshotted at purchase
+
+  @@unique([orderId, variantId])
+}
+
+model OrderRefund {
+  id        String   @id @default(uuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amount    Decimal  @db.Decimal(10, 2)
+  reason    String?
+  createdAt DateTime @default(now())
+}
+
+model MarketingCoupon {
+  id           String   @id @default(uuid())
+  code         String   @unique
+  discountType String // 'PERCENTAGE' or 'FIXED'
+  value        Decimal  @db.Decimal(10, 2)
+  startDate    DateTime
+  endDate      DateTime
+  usageLimit   Int?
+  timesUsed    Int      @default(0)
+  createdAt    DateTime @default(now())
+}
+
+// Audits & Events
+model AdminAuditLog {
+  id         String   @id @default(uuid())
+  adminId    String
+  admin      User     @relation(fields: [adminId], references: [id])
+  action     String // e.g., "UPDATE_PRICE", "REFUND_ORDER"
+  entityType String
+  entityId   String
+  changes    String? // Stored as JSON string
+  createdAt  DateTime @default(now())
+}
+
+model UserEvent {
+  id            String        @id @default(uuid())
+  userSessionId String // Can be anonymous session ID or user ID
+  eventType     UserEventType
+  productId     String?
+  createdAt     DateTime      @default(now())
+}

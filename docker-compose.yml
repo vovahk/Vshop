@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: vshop_db
+    environment:
+      POSTGRES_USER: vshop_postgres
+      POSTGRES_PASSWORD: vshop_password
+      POSTGRES_DB: vshop
+    ports:
+      - "5433:5432" # Mapping external port 5433 because 5432 is in use by your other project
+    volumes:
+      - vshop_pgdata:/var/lib/postgresql/data
+
+volumes:
+  vshop_pgdata:

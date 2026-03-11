@@ -11,9 +11,60 @@ datasource db {
 enum Role {
   CUSTOMER
   SUPERADMIN
+  STORE_OWNER
   INVENTORY_MANAGER
   SALES_MANAGER
   CUSTOMER_SUPPORT
+}
+
+enum MeasurementUnit {
+  // --- Size / Dimensions ---
+  SIZE_XXS
+  SIZE_XS
+  SIZE_S
+  SIZE_M
+  SIZE_L
+  SIZE_XL
+  SIZE_XXL
+  SIZE_3XL
+  // --- Footwear ---
+  SIZE_34
+  SIZE_35
+  SIZE_36
+  SIZE_37
+  SIZE_38
+  SIZE_39
+  SIZE_40
+  SIZE_41
+  SIZE_42
+  SIZE_43
+  SIZE_44
+  SIZE_45
+  SIZE_46
+  // --- Weight ---
+  MILLIGRAM // mg
+  GRAM      // g
+  KILOGRAM  // kg
+  TON       // t
+  POUND     // lb
+  OUNCE     // oz
+  // --- Count / Pieces ---
+  PIECE     // pcs
+  UNIT      // unit
+  ITEM      // item
+  PAIR      // pair
+  SET       // set
+  PACK      // pack
+  BUNDLE    // bundle
+  DOZEN     // dozen
+  HALF_DOZEN // half-dozen
+  CARTON    // carton
+  // --- Length / Volume ---
+  MILLIMETER // mm
+  CENTIMETER // cm
+  METER      // m
+  MILLILITER // ml
+  LITER      // L
 }
 
 enum ProductStatus {
@@ -39,25 +90,63 @@ enum UserEventType {
 
 // ---- ALL MODELS ----
 
-// Customers & Staff
+// Global Store / Tenant
+model Store {
+  id        String   @id @default(uuid())
+  name      String
+  domain    String?  @unique // Custom domains like www.shop1.com
+  subdomain String?  @unique // Subdomains like shop1.vshop.com
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users      StoreUser[]
+  categories Category[]
+  brands     Brand[]
+  products   Product[]
+  attributes Attribute[]
+  warehouses Warehouse[]
+  orders     Order[]
+  coupons    MarketingCoupon[]
+}
+
+// Customers & Staff globally. Global users can belong to multiple stores.
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
   passwordHash String?
-  role         Role     @default(CUSTOMER)
+  role         Role     @default(CUSTOMER) // Kept for backward compatibility or global roles
   firstName    String?
   lastName     String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  orders    Order[]
-  auditLogs AdminAuditLog[]
+  storeUsers StoreUser[]
+  orders     Order[]
+  auditLogs  AdminAuditLog[]
+}
+
+// Link Users to Stores with a specific role
+model StoreUser {
+  id      String @id @default(uuid())
+  storeId String
+  userId  String
+  role    Role   @default(CUSTOMER)
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([storeId, userId])
 }
 
 // Categories
 model Category {
   id        String     @id @default(uuid())
-  slug      String     @unique
+  storeId   String
+  store     Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  slug      String
   parentId  String?
   parent    Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id])
   children  Category[] @relation("CategoryHierarchy")
@@ -66,6 +155,8 @@ model Category {
 
   translations CategoryTranslation[]
   products     Product[]
+
+  @@unique([storeId, slug])
 }
 
 model CategoryTranslation {
@@ -83,29 +174,38 @@ model CategoryTranslation {
 // Brands
 model Brand {
   id        String   @id @default(uuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
   name      String
-  slug      String   @unique
+  slug      String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   products Product[]
+
+  @@unique([storeId, slug])
 }
 
 // Products
 model Product {
   id         String        @id @default(uuid())
-  slug       String        @unique
+  storeId    String
+  store      Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  slug       String
   brandId    String?
   brand      Brand?        @relation(fields: [brandId], references: [id])
   categoryId String
   category   Category      @relation(fields: [categoryId], references: [id])
   status     ProductStatus @default(DRAFT)
+  unit       MeasurementUnit @default(PIECE)
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
   translations ProductTranslation[]
   images       ProductImage[]
   variants     ProductVariant[]
+
+  @@unique([storeId, slug])
 }
 
 model ProductTranslation {
@@ -133,6 +233,8 @@ model ProductImage {
 // Attributes (EAV)
 model Attribute {
   id        String   @id @default(uuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
 
   translations AttributeTranslation[]
@@ -198,6 +300,8 @@ model VariantAttributeValue {
 // Warehouse & Inventory
 model Warehouse {
   id        String   @id @default(uuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
   name      String
   address   String?
   createdAt DateTime @default(now())
@@ -231,6 +335,8 @@ model InventoryLog {
 // Orders & Payments
 model Order {
   id            String      @id @default(uuid())
+  storeId       String
+  store         Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
   userId        String?
   user          User?       @relation(fields: [userId], references: [id])
   status        OrderStatus @default(PENDING)
@@ -266,7 +372,9 @@ model OrderRefund {
 
 model MarketingCoupon {
   id           String   @id @default(uuid())
-  code         String   @unique
+  storeId      String
+  store        Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  code         String
   discountType String // 'PERCENTAGE' or 'FIXED'
   value        Decimal  @db.Decimal(10, 2)
   startDate    DateTime
@@ -274,6 +382,8 @@ model MarketingCoupon {
   usageLimit   Int?
   timesUsed    Int      @default(0)
   createdAt    DateTime @default(now())
+
+  @@unique([storeId, code])
 }
 
 // Audits & Events

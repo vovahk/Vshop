@@ -4,9 +4,12 @@ import { notFound } from 'next/navigation';
 const locales = ['en', 'ru', 'hy'];
 
 export default getRequestConfig(async ({ locale }) => {
-    if (!locales.includes(locale as any)) notFound();
+    const currentLocale = locale || 'en';
+    console.log('REQUEST LOCAL: ', currentLocale);
+    if (!locales.includes(currentLocale as any)) notFound();
 
     return {
-        messages: (await import(`../messages/${locale}.json`)).default,
+        locale: currentLocale,
+        messages: (await import(`../messages/${currentLocale}.json`)).default,
     };
 });

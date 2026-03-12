@@ -23,6 +23,26 @@ export async function archiveProductAction(storeId: string, productId: string) {
     revalidatePath(`/[locale]/admin/${storeId}/products`, 'page');
 }
 
+export async function restoreProductAction(storeId: string, productId: string) {
+    if (!storeId || !productId) throw new Error("Missing required fields");
+
+    const product = await prisma.product.findUnique({
+        where: { id: productId }
+    });
+
+    if (!product || product.storeId !== storeId) {
+        throw new Error("Product not found or access denied");
+    }
+
+    // Restore to DRAFT by default so it can be reviewed before going ACTIVE
+    await prisma.product.update({
+        where: { id: productId },
+        data: { status: 'DRAFT' }
+    });
+
+    revalidatePath(`/[locale]/admin/${storeId}/products`, 'page');
+}
+
 export async function deleteProductAction(storeId: string, productId: string) {
     if (!storeId || !productId) throw new Error("Missing required fields");
 

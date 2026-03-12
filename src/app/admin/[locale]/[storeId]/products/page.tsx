@@ -11,8 +11,17 @@ export default async function StoreProductsPage({ params }: { params: Promise<{ 
     const products = await prisma.product.findMany({
         where: { storeId },
         include: {
-            category: true,
+            category: {
+                include: {
+                    translations: {
+                        where: { locale }
+                    }
+                }
+            },
             brand: true,
+            translations: {
+                where: { locale }
+            },
             variants: {
                 take: 1
             },
@@ -87,8 +96,9 @@ export default async function StoreProductsPage({ params }: { params: Promise<{ 
                                         </div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
-                                        <div className="text-sm font-medium text-foreground">{product.slug}</div>
-                                        <div className="text-xs text-muted-foreground">{product.id}</div>
+                                        <div className="text-sm font-medium text-foreground">
+                                            {product.translations[0]?.name || product.slug}
+                                        </div>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <span className="text-sm text-muted-foreground">
@@ -97,12 +107,17 @@ export default async function StoreProductsPage({ params }: { params: Promise<{ 
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <span className="text-sm text-muted-foreground">
-                                            {product.category?.slug || 'Uncategorized'} <span className="text-muted-foreground/50 mx-1">/</span> {product.brand?.name || 'No Brand'}
+                                            {product.category?.translations?.[0]?.name || product.category?.slug || 'Uncategorized'} <span className="text-muted-foreground/50 mx-1">/</span> {product.brand?.name || 'No Brand'}
                                         </span>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-center">
-                                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${product.status === 'ACTIVE' ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : 'bg-muted text-muted-foreground'}`}>
-                                            {product.status === 'ACTIVE' ? 'Active' : 'Draft'}
+                                        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${product.status === 'ACTIVE'
+                                                ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'
+                                                : product.status === 'ARCHIVED'
+                                                    ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20'
+                                                    : 'bg-muted text-muted-foreground'
+                                            }`}>
+                                            {product.status === 'ACTIVE' ? 'Active' : product.status === 'ARCHIVED' ? 'Archived' : 'Draft'}
                                         </span>
                                     </td>
                                     <td className="px-6 py-4 whitespace-nowrap text-right">

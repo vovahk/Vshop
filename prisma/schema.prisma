@@ -67,6 +67,12 @@ enum MeasurementUnit {
   LITER      // L
 }
 
+enum TaxClass {
+  STANDARD
+  REDUCED
+  ZERO
+}
+
 enum ProductStatus {
   DRAFT
   ACTIVE
@@ -192,6 +198,7 @@ model Product {
   storeId    String
   store      Store         @relation(fields: [storeId], references: [id], onDelete: Cascade)
   slug       String
+  barcode    String?
   brandId    String?
   brand      Brand?        @relation(fields: [brandId], references: [id])
   categoryId String
@@ -278,6 +285,13 @@ model ProductVariant {
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   sku       String   @unique
   price     Decimal  @db.Decimal(10, 2)
+  costPrice Decimal? @db.Decimal(10, 2)
+  discountPrice Decimal? @db.Decimal(10, 2)
+  promoStartDate DateTime?
+  promoEndDate   DateTime?
+  taxClass       TaxClass @default(STANDARD)
+  stockQuantity  Int      @default(0)
+  lowStockThreshold Int   @default(5)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -285,6 +299,7 @@ model ProductVariant {
   warehouseStocks WarehouseStock[]
   inventoryLogs   InventoryLog[]
   orderItems      OrderItem[]
+  bulkPricingRules BulkPricingRule[]
 }
 
 model VariantAttributeValue {
@@ -295,6 +310,20 @@ model VariantAttributeValue {
   attributeValue AttributeValue @relation(fields: [attributeValueId], references: [id], onDelete: Cascade)
 
   @@id([variantId, attributeValueId])
+}
+
+model BulkPricingRule {
+  id        String         @id @default(uuid())
+  variantId String
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  minQuantity Int
+  unit      MeasurementUnit @default(PIECE)
+  price     Decimal        @db.Decimal(10, 2)
+  label     String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+
+  @@unique([variantId, minQuantity])
 }
 
 // Warehouse & Inventory

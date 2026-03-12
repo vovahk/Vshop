@@ -20,7 +20,10 @@ export default async function EditProductPage({ params }: { params: Promise<{ lo
                 where: { locale }
             },
             variants: {
-                take: 1 // For now, we only handle simple products (1 variant)
+                take: 1, // For now, we only handle simple products (1 variant)
+                include: {
+                    bulkPricingRules: true
+                }
             },
             images: {
                 orderBy: { position: 'asc' }
@@ -42,13 +45,32 @@ export default async function EditProductPage({ params }: { params: Promise<{ lo
         }
     });
 
+    const variant = product.variants[0];
+
     const initialData = {
         name: product.translations[0]?.name || product.slug,
         description: product.translations[0]?.description || '',
-        price: product.variants[0]?.price.toString() || '',
         categoryId: product.categoryId,
         unit: product.unit,
-        images: product.images.map(img => img.url)
+        status: product.status,
+        barcode: product.barcode || '',
+        images: product.images.map(img => img.url),
+
+        // Variant specific
+        sku: variant?.sku || '',
+        price: variant?.price?.toString() || '',
+        costPrice: variant?.costPrice?.toString() || '',
+        discountPrice: variant?.discountPrice?.toString() || '',
+        taxClass: variant?.taxClass || 'STANDARD',
+        promoStartDate: variant?.promoStartDate || null,
+        promoEndDate: variant?.promoEndDate || null,
+        stockQuantity: variant?.stockQuantity?.toString() || '0',
+        lowStockThreshold: variant?.lowStockThreshold?.toString() || '5',
+        bulkPricingRules: variant?.bulkPricingRules?.map(rule => ({
+            minQuantity: rule.minQuantity,
+            price: rule.price.toString(),
+            label: rule.label || '',
+        })) || []
     };
 
     return (

@@ -37,10 +37,10 @@ export default async function StoreAdminLayout({
     if (!hasAccess) {
         return (
             <html lang={locale} suppressHydrationWarning>
-                <body className="bg-background text-foreground p-8 flex items-center justify-center min-h-screen">
-                    <div className="text-center rounded-xl bg-card border border-border p-8 max-w-md">
+                <body className="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 p-8 flex items-center justify-center min-h-screen">
+                    <div className="text-center rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/60 p-8 max-w-md shadow-lg">
                         <h1 className="text-xl font-bold text-destructive mb-2">Access Denied</h1>
-                        <p className="text-muted-foreground">You do not have permission to view or manage the data for this store. Please contact a platform administrator.</p>
+                        <p className="text-slate-500 dark:text-slate-400">You do not have permission to view or manage the data for this store. Please contact a platform administrator.</p>
                     </div>
                 </body>
             </html>
@@ -56,8 +56,8 @@ export default async function StoreAdminLayout({
     if (!store) {
         return (
             <html lang={locale} suppressHydrationWarning>
-                <body className="bg-background text-foreground justify-center flex items-center min-h-screen">
-                    <h1 className="text-xl text-muted-foreground border border-border p-6 rounded-lg">Error 404: Store environment could not be found.</h1>
+                <body className="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 justify-center flex items-center min-h-screen">
+                    <h1 className="text-xl text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-800/60 p-6 rounded-lg bg-white dark:bg-slate-900 shadow-sm">Error 404: Store environment could not be found.</h1>
                 </body>
             </html>
         );
@@ -66,58 +66,60 @@ export default async function StoreAdminLayout({
     const roleName = isSuperAdmin ? 'Super Admin Override' : specificRole?.role?.replace('_', ' ');
 
     return (
-        <html lang={locale} suppressHydrationWarning>
-            <body className="bg-background text-foreground">
+        <html lang={locale} suppressHydrationWarning className="h-full">
+            <body className="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 h-full overflow-hidden">
                 <AuthProvider>
                     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
                         <NextIntlClientProvider messages={messages}>
 
-                            <div className="flex h-screen overflow-hidden">
+                            <div className="flex h-screen w-screen overflow-hidden">
                                 {/* Store Context Sidebar */}
-                                <aside className="w-64 bg-card border-r border-border hidden md:flex flex-col">
-                                    <div className="p-5 border-b border-border bg-muted/20">
-                                        <h2 className="text-lg font-bold tracking-tight text-foreground truncate" title={store.name}>{store.name}</h2>
-                                        <div className="flex items-center gap-2 mt-2">
+                                <aside className="w-64 bg-slate-50 dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800/60 hidden md:flex flex-col h-full shrink-0">
+                                    <div className="h-[73px] px-5 flex flex-col justify-center shrink-0">
+                                        <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100 truncate" title={store.name}>{store.name}</h2>
+                                        <div className="flex items-center gap-2 mt-1">
                                             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                                            <span className="text-xs text-muted-foreground">{roleName}</span>
+                                            <span className="text-xs text-slate-500 dark:text-slate-400">{roleName}</span>
                                         </div>
-                                        <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                                    </div>
+                                    <div className="px-5 py-3 shrink-0">
+                                        <div className="flex flex-wrap gap-2 text-xs">
                                             {store.domain && <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">{store.domain}</span>}
                                         </div>
                                     </div>
 
                                     <nav className="flex-1 overflow-y-auto py-4">
-                                        <div className="px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Management</div>
+                                        <div className="px-4 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Management</div>
                                         <ul className="space-y-1 px-3">
                                             <li>
-                                                <Link href={`/${locale}/admin/${storeId}`} className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-foreground hover:bg-muted transition-colors">
+                                                <Link href={`/${locale}/admin/${storeId}`} className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                                                     Dashboard
                                                 </Link>
                                             </li>
                                             <li>
-                                                <Link href={`/${locale}/admin/${storeId}/products`} className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                                                <Link href={`/${locale}/admin/${storeId}/products`} className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors">
                                                     Products (Catalog)
                                                 </Link>
                                             </li>
                                             <li>
-                                                <Link href={`/${locale}/admin/${storeId}/categories`} className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                                                <Link href={`/${locale}/admin/${storeId}/categories`} className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors">
                                                     Categories
                                                 </Link>
                                             </li>
                                             <li>
-                                                <Link href={`/${locale}/admin/${storeId}/orders`} className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                                                <Link href={`/${locale}/admin/${storeId}/orders`} className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors">
                                                     Orders
                                                 </Link>
                                             </li>
                                         </ul>
                                     </nav>
-                                    <div className="p-4 border-t border-border">
+                                    <div className="h-14 px-4 flex items-center shrink-0">
                                         <ThemeToggle />
                                     </div>
                                 </aside>
 
                                 {/* Main Content Area */}
-                                <main className="flex-1 overflow-y-auto bg-background">
+                                <main className="flex-1 h-screen overflow-y-auto bg-slate-50 dark:bg-slate-950 relative">
                                     {children}
                                 </main>
                             </div>

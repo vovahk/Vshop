@@ -178,14 +178,14 @@ export function ProductVariantsManager({
             <input type="hidden" name="attributesRaw" value={JSON.stringify(attributes)} />
             <input type="hidden" name="variantsRaw" value={JSON.stringify(variants)} />
 
-            <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/60 dark:border-t-white/5 rounded-xl p-6 shadow-sm">
                 <div className="flex justify-between items-start mb-4">
                     <div>
-                        <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                        <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                             <Settings2 className="w-5 h-5 text-primary" />
                             Product Architecture (Variants)
                         </h2>
-                        <p className="text-sm text-muted-foreground mt-1">
+                        <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
                             Define options like Size or Color. Leave empty for a simple product.
                         </p>
                     </div>
@@ -193,22 +193,22 @@ export function ProductVariantsManager({
 
                 <div className="space-y-3">
                     {attributes.map((attr, idx) => (
-                        <div key={idx} className="flex flex-wrap md:flex-nowrap gap-3 items-start bg-muted/30 p-4 border border-border rounded-lg">
+                        <div key={idx} className="flex flex-wrap md:flex-nowrap gap-3 items-start bg-slate-50 dark:bg-slate-800/30 p-4 border border-slate-200 dark:border-slate-700 rounded-lg">
                             <div className="flex-1 min-w-[180px]">
-                                <label className="block text-xs font-medium text-foreground mb-1">Option Name</label>
+                                <label className="block text-xs font-medium text-slate-900 dark:text-slate-100 mb-1">Option Name</label>
                                 <input
                                     type="text"
-                                    className="w-full bg-background border border-border rounded-md py-2 px-3 text-sm focus:outline-none focus:border-primary"
+                                    className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md py-2 px-3 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                                     placeholder="e.g. Size, Color"
                                     value={attr.name}
                                     onChange={(e) => updateAttributeName(idx, e.target.value)}
                                 />
                             </div>
                             <div className="flex-[2] min-w-0">
-                                <label className="block text-xs font-medium text-foreground mb-1">Values (comma separated)</label>
+                                <label className="block text-xs font-medium text-slate-900 dark:text-slate-100 mb-1">Values (comma separated)</label>
                                 <input
                                     type="text"
-                                    className="w-full bg-background border border-border rounded-md py-2 px-3 text-sm focus:outline-none focus:border-primary"
+                                    className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md py-2 px-3 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                                     placeholder="e.g. 35, 36, 37 or Black, White"
                                     value={rawInputs[idx] ?? ''}
                                     onChange={(e) => setRawInputs(prev => { const r = [...prev]; r[idx] = e.target.value; return r; })}
@@ -225,7 +225,7 @@ export function ProductVariantsManager({
                     ))}
 
                     <button type="button" onClick={addAttribute}
-                        className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground bg-muted/20 hover:bg-muted/40 border border-dashed border-border py-2.5 px-4 rounded-lg transition-colors w-full justify-center">
+                        className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 bg-slate-50 dark:bg-slate-800/20 hover:bg-slate-100 dark:hover:bg-slate-800/40 border border-dashed border-slate-300 dark:border-slate-700 py-2.5 px-4 rounded-lg transition-colors w-full justify-center">
                         <Plus className="w-4 h-4" /> Add another option
                     </button>
                 </div>
@@ -233,8 +233,8 @@ export function ProductVariantsManager({
                 {/* Generated Variants Table */}
                 {variants.length > 0 && (
                     <div className="mt-6">
-                        <div className="flex items-center justify-between mb-3 border-t border-border pt-4">
-                            <h3 className="text-sm font-semibold text-foreground">
+                        <div className="flex items-center justify-between mb-3 border-t border-slate-200 dark:border-slate-800 pt-4">
+                            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                                 Generated Combinations ({variants.length})
                             </h3>
                             <button type="button" onClick={applyPriceToAll}
@@ -242,23 +242,23 @@ export function ProductVariantsManager({
                                 Apply global price to all
                             </button>
                         </div>
-                        <div className="overflow-x-auto rounded-lg border border-border">
+                        <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
                             <table className="w-full text-sm text-left align-middle">
                                 <thead>
-                                    <tr className="border-b border-border text-muted-foreground bg-muted/40">
+                                    <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-800/40">
                                         <th className="py-2.5 px-4 font-medium w-[35%]">Variant</th>
                                         <th className="py-2.5 px-4 font-medium w-[18%]">Price ($)</th>
                                         <th className="py-2.5 px-4 font-medium w-[15%]">Stock</th>
                                         <th className="py-2.5 px-4 font-medium">SKU</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-border/50">
+                                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                                     {variants.map((v) => (
-                                        <tr key={v.id} className="hover:bg-muted/10 transition-colors">
+                                        <tr key={v.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/10 transition-colors">
                                             <td className="py-2.5 px-4">
                                                 <div className="flex items-center gap-1.5 flex-wrap">
                                                     {Object.entries(v.options).map(([k, val]) => (
-                                                        <span key={k} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-secondary text-secondary-foreground border border-border">
+                                                        <span key={k} className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700">
                                                             {val}
                                                         </span>
                                                     ))}
@@ -270,11 +270,11 @@ export function ProductVariantsManager({
                                                         type="number" step="0.01"
                                                         value={v.price}
                                                         onChange={(e) => updateVariantField(v.id, 'price', e.target.value)}
-                                                        className={`w-24 bg-background border rounded-md py-1.5 px-2 focus:outline-none focus:border-primary text-sm transition-colors ${v.priceLocked ? 'border-amber-500/60 bg-amber-500/5' : 'border-border'}`}
+                                                        className={`w-24 bg-white dark:bg-slate-950 border rounded-md py-1.5 px-2 focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-sm transition-colors ${v.priceLocked ? 'border-amber-500/60 bg-amber-500/5' : 'border-slate-300 dark:border-slate-700'}`}
                                                     />
                                                     <button type="button" onClick={() => togglePriceLock(v.id)}
                                                         title={v.priceLocked ? "Locked (click to inherit global price)" : "Inheriting global price (click to lock)"}
-                                                        className={`p-1 rounded transition-colors ${v.priceLocked ? 'text-amber-500 hover:bg-amber-500/10' : 'text-muted-foreground/40 hover:text-muted-foreground'}`}>
+                                                        className={`p-1 rounded transition-colors ${v.priceLocked ? 'text-amber-500 hover:bg-amber-500/10' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'}`}>
                                                         {v.priceLocked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
                                                     </button>
                                                 </div>
@@ -285,13 +285,13 @@ export function ProductVariantsManager({
                                                         const val = Math.max(0, parseInt(e.target.value) || 0).toString();
                                                         updateVariantField(v.id, 'stock', val);
                                                     }}
-                                                    className="w-20 bg-background border border-border rounded-md py-1.5 px-2 focus:outline-none focus:border-primary text-sm" />
+                                                    className="w-20 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md py-1.5 px-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-sm" />
                                             </td>
                                             <td className="py-2 px-4">
                                                 <input
                                                     type="text" value={v.sku}
                                                     onChange={(e) => updateVariantField(v.id, 'sku', e.target.value)}
-                                                    className="w-full min-w-[140px] font-mono bg-background border border-border rounded-md py-1.5 px-2 focus:outline-none focus:border-primary text-xs" />
+                                                    className="w-full min-w-[140px] font-mono bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md py-1.5 px-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-xs" />
                                             </td>
                                         </tr>
                                     ))}

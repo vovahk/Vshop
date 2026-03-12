@@ -27,25 +27,43 @@
   }
 
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 6%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
+    /* slate-950 — deep midnight base */
+    --background: 222 84% 5%;
+    /* slate-100 — soft white, no bleed */
+    --foreground: 210 40% 96%;
+
+    /* slate-900 — card surface, clearly elevated above background */
+    --card: 222 47% 11%;
+    --card-foreground: 210 40% 96%;
+
+    /* Popovers match cards */
+    --popover: 222 47% 11%;
+    --popover-foreground: 210 40% 96%;
+
+    /* Primary blue — vivid accent */
+    --primary: 217 91% 60%;
+    --primary-foreground: 222 84% 5%;
+
+    /* slate-800 — secondary surfaces */
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 96%;
+
+    /* Muted — slate-400 equivalent for labels/descriptions */
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 217 33% 17%;
+    --accent-foreground: 210 40% 96%;
+
+    /* Destructive */
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 217.2 91.2% 59.8%;
+
+    /* slate-800 borders — define space without distraction */
+    --border: 217 33% 17%;
+    --input: 222 84% 5%;
+
+    --ring: 217 91% 60%;
   }
 }
 

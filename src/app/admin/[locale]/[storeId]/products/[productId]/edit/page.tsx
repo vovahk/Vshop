@@ -74,24 +74,14 @@ export default async function EditProductPage({ params }: { params: Promise<{ lo
     };
 
     return (
-        <div className="p-8 max-w-4xl mx-auto">
-            <header className="mb-8">
-                <div className="flex items-center gap-4 text-sm text-muted-foreground mb-4">
-                    <Link href={`/${locale}/admin/${storeId}/products`} className="hover:text-foreground transition-colors">Products</Link>
-                    <span>/</span>
-                    <span className="text-foreground">Edit Product</span>
-                </div>
-                <h1 className="text-3xl font-bold text-foreground tracking-tight">Edit "{initialData.name}"</h1>
-            </header>
-
-            <ProductForm
-                storeId={storeId}
-                locale={locale}
-                categories={categories}
-                productId={productId}
-                initialData={initialData}
-                action={updateProductAction}
-            />
-        </div>
+        <ProductForm
+            storeId={storeId}
+            locale={locale}
+            categories={categories}
+            productId={productId}
+            initialData={initialData}
+            action={updateProductAction}
+            title={`Edit "${initialData.name}"`}
+        />
     );
 }

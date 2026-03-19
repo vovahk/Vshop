@@ -52,19 +52,33 @@ export async function createProductAction(formData: FormData) {
     const baseSku = skuRaw || (slug + '-sku');
 
     // Parse Arrays
+    const translationsRaw = formData.get('translationsRaw') as string;
     let images: string[] = [];
     let bulkRules: any[] = [];
     let attributes: any[] = [];
     let generatedVariants: any[] = [];
+    let allTranslations: { locale: string; name: string; description: string }[] = [];
 
     try {
         if (imagesRaw) images = JSON.parse(imagesRaw);
         if (bulkRulesRaw) bulkRules = JSON.parse(bulkRulesRaw);
         if (attributesRaw) attributes = JSON.parse(attributesRaw);
         if (variantsRaw) generatedVariants = JSON.parse(variantsRaw);
+        if (translationsRaw) allTranslations = JSON.parse(translationsRaw);
     } catch (e) {
         console.error("Failed to parse JSON arrays", e);
     }
+
+    // Ensure we always have all 3 locales, falling back to EN
+    const enTranslation = allTranslations.find(t => t.locale === 'en') || { locale: 'en', name, description };
+    const normalizedTranslations = ['en', 'ru', 'hy'].map(loc => {
+        const found = allTranslations.find(t => t.locale === loc);
+        return {
+            locale: loc,
+            name: found?.name?.trim() || enTranslation.name,
+            description: found?.description?.trim() || enTranslation.description || '',
+        };
+    });
 
     await prisma.$transaction(async (tx) => {
         const resolvedValues: Record<string, string> = {};
@@ -170,11 +184,7 @@ export async function createProductAction(formData: FormData) {
                     }))
                 },
                 translations: {
-                    create: {
-                        locale,
-                        name,
-                        description
-                    }
+                    create: normalizedTranslations
                 },
                 variants: {
                     create: prismaVariantsInput

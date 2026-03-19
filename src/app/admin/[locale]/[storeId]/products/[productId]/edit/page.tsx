@@ -13,14 +13,12 @@ export default async function EditProductPage({ params }: { params: Promise<{ lo
     const product = await prisma.product.findUnique({
         where: {
             id: productId,
-            storeId: storeId // Ensure security by checking storeId
+            storeId: storeId
         },
         include: {
-            translations: {
-                where: { locale }
-            },
+            translations: true, // Fetch ALL locales for the tab UI
             variants: {
-                take: 1, // For now, we only handle simple products (1 variant)
+                take: 1,
                 include: {
                     bulkPricingRules: true
                 }
@@ -47,9 +45,12 @@ export default async function EditProductPage({ params }: { params: Promise<{ lo
 
     const variant = product.variants[0];
 
+    const enTr = product.translations.find(t => t.locale === 'en') || product.translations[0];
+
     const initialData = {
-        name: product.translations[0]?.name || product.slug,
-        description: product.translations[0]?.description || '',
+        name: enTr?.name || product.slug,
+        description: enTr?.description || '',
+        allTranslations: product.translations,
         categoryId: product.categoryId,
         unit: product.unit,
         status: product.status,

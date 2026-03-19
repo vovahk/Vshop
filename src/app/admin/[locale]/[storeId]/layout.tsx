@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, setRequestLocale } from 'next-intl/server';
+import { getMessages, setRequestLocale, getTranslations } from 'next-intl/server';
 import { AuthProvider } from '@/components/AuthProvider';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -20,11 +20,12 @@ export default async function StoreAdminLayout({
     const { locale, storeId } = await params;
     setRequestLocale(locale);
     const messages = await getMessages();
+    const t = await getTranslations('Nav');
 
     // Protect route
     const session = await getServerSession(authOptions);
     if (!session?.user) {
-        redirect(`/${locale}/login`);
+        redirect(`/ ${locale}/login`);
     }
 
     // Role-based Access Control for this specific Store
@@ -93,22 +94,22 @@ export default async function StoreAdminLayout({
                                         <ul className="space-y-1 px-3">
                                             <li>
                                                 <Link href={`/${locale}/admin/${storeId}`} className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-slate-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                                    Dashboard
+                                                    {t('dashboard')}
                                                 </Link>
                                             </li>
                                             <li>
                                                 <Link href={`/${locale}/admin/${storeId}/products`} className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors">
-                                                    Products (Catalog)
+                                                    {t('products')}
                                                 </Link>
                                             </li>
                                             <li>
                                                 <Link href={`/${locale}/admin/${storeId}/categories`} className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors">
-                                                    Categories
+                                                    {t('categories')}
                                                 </Link>
                                             </li>
                                             <li>
                                                 <Link href={`/${locale}/admin/${storeId}/orders`} className="flex items-center px-3 py-2 text-sm font-medium rounded-md text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors">
-                                                    Orders
+                                                    {t('orders')}
                                                 </Link>
                                             </li>
                                         </ul>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Trash2, Plus, Loader2, ChevronRight } from "lucide-react";
 import { createInlineCategoryAction } from "./inline-actions";
 import { ProductVariantsManager } from "./ProductVariantsManager";
+import { useTranslations } from "next-intl";
 
 export function ProductForm({
     storeId,
@@ -23,6 +24,32 @@ export function ProductForm({
     action: (formData: FormData) => void;
     title: string;
 }) {
+    const t = useTranslations('ProductForm');
+    const LOCALES: { code: string; label: string }[] = [
+        { code: 'en', label: t('locale_tab_en') },
+        { code: 'ru', label: t('locale_tab_ru') },
+        { code: 'hy', label: t('locale_tab_hy') },
+    ];
+
+    // Per-locale content state
+    const [activeContentLocale, setActiveContentLocale] = useState(locale || 'en');
+    const [translations, setTranslations] = useState<Record<string, { name: string; description: string }>>(() => {
+        const base = { name: initialData?.name || '', description: initialData?.description || '' };
+        if (initialData?.allTranslations) {
+            const result: Record<string, { name: string; description: string }> = {};
+            for (const loc of ['en', 'ru', 'hy']) {
+                const found = initialData.allTranslations.find((tr: any) => tr.locale === loc);
+                result[loc] = { name: found?.name || '', description: found?.description || '' };
+            }
+            return result;
+        }
+        return { en: base, ru: { name: '', description: '' }, hy: { name: '', description: '' } };
+    });
+
+    const updateTranslation = (loc: string, field: 'name' | 'description', value: string) => {
+        setTranslations(prev => ({ ...prev, [loc]: { ...prev[loc], [field]: value } }));
+    };
+
     const [images, setImages] = useState<string[]>(initialData?.images || []);
     const [isUploading, setIsUploading] = useState(false);
     const [currentUnit, setCurrentUnit] = useState<string>(initialData?.unit || "PIECE");
@@ -90,6 +117,18 @@ export function ProductForm({
             action={(formData) => {
                 formData.append("imagesRaw", JSON.stringify(images));
                 formData.append("bulkRulesRaw", JSON.stringify(bulkRules));
+                // Serialize all locale translations, applying EN fallback for empty locales
+                const enName = translations['en']?.name || '';
+                const enDesc = translations['en']?.description || '';
+                const allTranslations = ['en', 'ru', 'hy'].map(loc => ({
+                    locale: loc,
+                    name: translations[loc]?.name?.trim() || enName,
+                    description: translations[loc]?.description?.trim() || enDesc,
+                }));
+                formData.append("translationsRaw", JSON.stringify(allTranslations));
+                // Keep single-locale fields for backward compat
+                formData.append("name", enName);
+                formData.append("description", enDesc);
                 action(formData);
             }}
             className="flex-1 flex flex-col min-h-full"
@@ -102,19 +141,19 @@ export function ProductForm({
             <div className="sticky top-0 z-30 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md w-full h-[73px] flex items-center shadow-none border-none">
                 <div className="max-w-4xl mx-auto px-6 flex items-center gap-4 w-full">
                     <div className="flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 flex-1 min-w-0">
-                        <Link href={productsPath} className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors shrink-0">Products</Link>
+                        <Link href={productsPath} className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors shrink-0">{t('breadcrumb_products')}</Link>
                         <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-                        <span className="text-slate-900 dark:text-slate-100 font-medium truncate">{productId ? "Edit Product" : "New Product"}</span>
+                        <span className="text-slate-900 dark:text-slate-100 font-medium truncate">{productId ? t('edit_product') : t('new_product')}</span>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
-                        <label className="text-sm text-slate-500 dark:text-slate-400 shrink-0">Status</label>
+                        <label className="text-sm text-slate-500 dark:text-slate-400 shrink-0">{t('status_label')}</label>
                         <select
                             name="status"
                             defaultValue={initialData?.status || "DRAFT"}
                             className="bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md py-1.5 px-3 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
                         >
-                            <option value="DRAFT">Draft</option>
-                            <option value="ACTIVE">Active</option>
+                            <option value="DRAFT">{t('status_draft')}</option>
+                            <option value="ACTIVE">{t('status_active')}</option>
                         </select>
                     </div>
                 </div>
@@ -127,64 +166,93 @@ export function ProductForm({
                 </header>
                 {/* 1. General Info */}
                 <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/60 dark:border-t-white/5 rounded-xl p-6 shadow-sm">
-                    <h2 className="text-base font-semibold text-foreground mb-4">General Information</h2>
+                    <h2 className="text-base font-semibold text-foreground mb-4">{t('section_general')}</h2>
                     <div className="space-y-4">
+                        {/* Locale Content Tabs */}
                         <div>
-                            <label htmlFor="name" className="block text-sm font-medium text-slate-900 dark:text-slate-100 mb-1.5">
-                                Product Name <span className="text-destructive">*</span>
-                            </label>
-                            <input
-                                type="text" id="name" name="name" required
-                                defaultValue={initialData?.name || ""}
-                                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md py-2.5 px-3 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-colors"
-                                placeholder="e.g. Leather Sneakers"
-                            />
+                            <div className="flex items-center gap-0.5 p-1 bg-slate-100 dark:bg-slate-800/50 rounded-lg mb-4 w-fit">
+                                {LOCALES.map(loc => (
+                                    <button
+                                        key={loc.code}
+                                        type="button"
+                                        onClick={() => setActiveContentLocale(loc.code)}
+                                        className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${activeContentLocale === loc.code
+                                                ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-sm'
+                                                : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                                            }`}
+                                    >
+                                        {loc.label}
+                                        {loc.code !== 'en' && !translations[loc.code]?.name && (
+                                            <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-amber-400" title="Empty — will use English fallback" />
+                                        )}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-900 dark:text-slate-100 mb-1.5">
+                                        {t('field_name')} {activeContentLocale === 'en' && <span className="text-destructive">*</span>}
+                                        {activeContentLocale !== 'en' && <span className="ml-2 text-xs text-slate-400 font-normal">(English used as fallback if empty)</span>}
+                                    </label>
+                                    <input
+                                        type="text"
+                                        required={activeContentLocale === 'en'}
+                                        value={translations[activeContentLocale]?.name || ''}
+                                        onChange={e => updateTranslation(activeContentLocale, 'name', e.target.value)}
+                                        className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md py-2.5 px-3 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-colors"
+                                        placeholder={t('field_name_placeholder')}
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-900 dark:text-slate-100 mb-1.5">{t('field_description')}</label>
+                                    <textarea
+                                        rows={4}
+                                        value={translations[activeContentLocale]?.description || ''}
+                                        onChange={e => updateTranslation(activeContentLocale, 'description', e.target.value)}
+                                        className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md py-2.5 px-3 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-colors font-mono text-sm"
+                                        placeholder={t('field_description_placeholder')}
+                                    />
+                                </div>
+                            </div>
                         </div>
-                        <div>
-                            <label htmlFor="description" className="block text-sm font-medium text-slate-900 dark:text-slate-100 mb-1.5">Description</label>
-                            <textarea
-                                id="description" name="description" rows={4}
-                                defaultValue={initialData?.description || ""}
-                                className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md py-2.5 px-3 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-colors font-mono text-sm"
-                                placeholder="<p>Detailed product description...</p>"
-                            />
-                        </div>
+
                         {/* SKU & Barcode */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label htmlFor="sku" className="block text-sm font-medium text-slate-900 dark:text-slate-100 mb-1.5">Base SKU / Product Code</label>
+                                <label htmlFor="sku" className="block text-sm font-medium text-slate-900 dark:text-slate-100 mb-1.5">{t('field_sku')}</label>
                                 <input type="text" id="sku" name="sku" defaultValue={initialData?.sku || ""}
                                     className="w-full font-mono text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md py-2.5 px-3 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                                    placeholder="APP-ORG-001" />
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Variant SKUs are generated from this</p>
+                                    placeholder={t('field_sku_placeholder')} />
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{t('field_sku_hint')}</p>
                             </div>
                             <div>
-                                <label htmlFor="barcode" className="block text-sm font-medium text-slate-900 dark:text-slate-100 mb-1.5">Barcode (UPC, EAN)</label>
+                                <label htmlFor="barcode" className="block text-sm font-medium text-slate-900 dark:text-slate-100 mb-1.5">{t('field_barcode')}</label>
                                 <input type="text" id="barcode" name="barcode" defaultValue={initialData?.barcode || ""}
                                     className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md py-2.5 px-3 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                                    placeholder="012345678905" />
+                                    placeholder={t('field_barcode_placeholder')} />
                             </div>
                         </div>
+
                         {/* Category */}
                         <div>
                             <div className="flex justify-between items-center mb-1.5">
-                                <label htmlFor="categoryId" className="block text-sm font-medium text-foreground">Category <span className="text-destructive">*</span></label>
+                                <label htmlFor="categoryId" className="block text-sm font-medium text-foreground">{t('field_category')} <span className="text-destructive">*</span></label>
                                 <button type="button" onClick={() => setIsCreatingCategory(!isCreatingCategory)}
                                     className="text-xs text-primary hover:underline flex items-center gap-0.5">
-                                    <Plus className="w-3 h-3" /> Create New
+                                    <Plus className="w-3 h-3" /> {t('field_create_category')}
                                 </button>
                             </div>
                             {isCreatingCategory && (
                                 <div className="bg-slate-100 dark:bg-slate-800/50 p-3 rounded-md border border-slate-200 dark:border-slate-700 mb-2 flex flex-col gap-2">
-                                    <label className="text-xs text-slate-500 dark:text-slate-400">New Category Name</label>
+                                    <label className="text-xs text-slate-500 dark:text-slate-400">{t('field_new_category_label')}</label>
                                     <div className="flex gap-2">
                                         <input type="text" value={newCategoryName} onChange={(e) => setNewCategoryName(e.target.value)}
                                             className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md px-2 py-1.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-                                            placeholder="e.g. Shoes" autoFocus />
+                                            placeholder={t('field_new_category_placeholder')} autoFocus />
                                         <button type="button" onClick={handleCreateInlineCategory}
                                             disabled={isSavingCategory || !newCategoryName.trim()}
                                             className="bg-primary hover:bg-primary/90 text-primary-foreground px-3 py-1.5 rounded-md text-sm transition-colors disabled:opacity-50 flex items-center justify-center min-w-[52px]">
-                                            {isSavingCategory ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save"}
+                                            {isSavingCategory ? <Loader2 className="w-4 h-4 animate-spin" /> : t('field_save_category')}
                                         </button>
                                     </div>
                                 </div>
@@ -192,13 +260,13 @@ export function ProductForm({
                             <select id="categoryId" name="categoryId" required
                                 value={selectedCategoryId} onChange={(e) => setSelectedCategoryId(e.target.value)}
                                 className="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-md py-2.5 px-3 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500/50">
-                                <option value="" disabled>Select a category</option>
+                                <option value="" disabled>{t('field_category_placeholder')}</option>
                                 {localCategories.map((cat) => (
                                     <option key={cat.id} value={cat.id}>{cat.translations[0]?.name || cat.slug}</option>
                                 ))}
                             </select>
                             {localCategories.length === 0 && (
-                                <p className="mt-1 text-xs text-amber-500">No categories yet. Use "+ Create New" above.</p>
+                                <p className="mt-1 text-xs text-amber-500">{t('field_category_none')}</p>
                             )}
                         </div>
                     </div>

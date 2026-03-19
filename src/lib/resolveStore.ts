@@ -14,6 +14,9 @@ export const resolveStore = cache(async (domainParam: string) => {
     if (decodedDomain.endsWith('.localhost') || decodedDomain.endsWith('.vshop.com')) {
         const subdomain = decodedDomain.split('.')[0];
         store = await prisma.store.findUnique({ where: { subdomain } });
+    } else if (decodedDomain === 'localhost') {
+        // Local development: fallback to the first store found if none matched explicitly
+        store = await prisma.store.findFirst();
     } else {
         // It's a custom domain mapping
         store = await prisma.store.findUnique({ where: { domain: decodedDomain } });
